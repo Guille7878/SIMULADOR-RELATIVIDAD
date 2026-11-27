@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de Relatividad Especial</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5b6478;--ac:#4f46e5;--ac2:#e11d48;--bd:#dfe3ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#1a1e33;--tx:#eceffc;--mu:#98a1bd;--ac:#8b86ff;--ac2:#fb7185;--bd:#2c3150;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#1a1e33;--tx:#eceffc;--mu:#98a1bd;--ac:#8b86ff;--ac2:#fb7185;--bd:#2c3150;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;padding:14px 14px 40px;max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px}
+p.s{color:var(--mu);margin:0 0 12px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.big{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.big b{font-size:22px;color:var(--ac);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--ac)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+button,select,input[type=number]{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px}
+.tabs button{white-space:nowrap}
+canvas{width:100%;display:block;border-radius:10px;background:var(--bg)}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
+.row:last-child{border:0}
+.row span:first-child{color:var(--mu)}
+.f{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--mu);margin:6px 0 0}
+.bar{height:22px;border-radius:6px;background:var(--ac);transition:width .1s;margin:8px 0}
+.bar.r{background:var(--ac2)}
+.sec{display:none}.sec.on{display:block}
+label{font-size:14px;color:var(--mu)}
+</style>
+</head>
+<body>
+<h1>Simulador de Relatividad Especial</h1>
+<p class="s">Mueve la velocidad y observa cómo cambian el tiempo, la longitud y la energía.</p>
+
+<div class="card">
+  <div class="big"><span>Velocidad β = v/c</span><b id="bv">0.000</b></div>
+  <input type="range" id="beta" min="0" max="0.999" step="0.001" value="0.8">
+  <div class="chips" id="pre"></div>
+  <div class="row" style="margin-top:8px"><span>Factor de Lorentz γ</span><b id="g" style="color:var(--ac)"></b></div>
+</div>
+
+<div class="tabs" id="tabs">
+  <button data-t="t" class="on">Tiempo</button>
+  <button data-t="l">Longitud</button>
+  <button data-t="e">Energía</button>
+  <button data-t="v">Velocidades</button>
+</div>
+
+<div class="card sec on" id="t">
+  <canvas id="cv" width="600" height="300"></canvas>
+  <div class="row"><span>Reloj en reposo (ticks)</span><span id="k0">0</span></div>
+  <div class="row"><span>Reloj en movimiento (ticks)</span><span id="k1">0</span></div>
+  <label>Tiempo propio Δt₀ (s)</label>
+  <input type="number" id="dt0" value="1" min="0" step="any" inputmode="decimal" style="width:100%">
+  <div class="row"><span>Tiempo medido Δt</span><b id="dt"></b></div>
+  <p class="f">Δt = γ · Δt₀</p>
+</div>
+
+<div class="card sec" id="l">
+  <label>Longitud propia L₀ (m)</label>
+  <input type="number" id="L0" value="100" min="0" step="any" inputmode="decimal" style="width:100%">
+  <div class="bar" id="b0" style="width:100%"></div>
+  <div class="bar r" id="b1"></div>
+  <div class="row"><span>Azul: en reposo</span><span id="l0o"></span></div>
+  <div class="row"><span>Rojo: medida en movimiento</span><b id="l1o"></b></div>
+  <p class="f">L = L₀ / γ</p>
+</div>
+
+<div class="card sec" id="e">
+  <label>Partícula</label>
+  <select id="part" style="width:100%">
+    <option value="0.511">Electrón (0.511 MeV/c²)</option>
+    <option value="105.66">Muón (105.66 MeV/c²)</option>
+    <option value="938.27">Protón (938.27 MeV/c²)</option>
+  </select>
+  <div class="row"><span>Energía en reposo E₀ = mc²</span><span id="E0"></span></div>
+  <div class="row"><span>Energía total E = γmc²</span><b id="Et"></b></div>
+  <div class="row"><span>Energía cinética K = (γ−1)mc²</span><span id="K"></span></div>
+  <div class="row"><span>Momento p = γmβc</span><span id="p"></span></div>
+  <div class="row"><span>Cinética clásica ½mv²</span><span id="Kc"></span></div>
+  <p class="f">E² = (pc)² + (mc²)²</p>
+</div>
+
+<div class="card sec" id="v">
+  <label>Velocidad del cohete respecto a la Tierra: β (la de arriba)</label>
+  <label style="display:block;margin-top:8px">Velocidad de la bala respecto al cohete: u/c = <b id="uv"></b></label>
+  <input type="range" id="u" min="0" max="0.999" step="0.001" value="0.8">
+  <div class="row"><span>Suma clásica (v+u)/c</span><span id="vc"></span></div>
+  <div class="row"><span>Suma relativista</span><b id="vr"></b></div>
+  <p class="f">w = (v + u) / (1 + vu/c²)</p>
+  <p class="s" style="margin-top:8px">Sin importar cuánto sumes, el resultado nunca llega a c.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let beta=0.8;
+const fmt=(x,d=3)=>Math.abs(x)>=1e6||(x!==0&&Math.abs(x)<1e-3)?x.toExponential(2):(+x.toFixed(d)).toLocaleString('es-MX',{maximumFractionDigits:d});
+const gam=b=>1/Math.sqrt(1-b*b);
+
+[0.1,0.5,0.9,0.99,0.999].forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{$('beta').value=v;upd()};$('pre').appendChild(b)});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  upd();
+});
+['beta','u','dt0','L0','part'].forEach(i=>$(i).addEventListener('input',upd));
+
+function upd(){
+  beta=+$('beta').value;const g=gam(beta),u=+$('u').value;
+  $('bv').textContent=beta.toFixed(3);$('g').textContent=fmt(g,4);
+  $('dt').textContent=fmt(g*(+$('dt0').value||0),4)+' s';
+  const L0=+$('L0').value||0;
+  $('b1').style.width=(100/g)+'%';
+  $('l0o').textContent=fmt(L0)+' m';$('l1o').textContent=fmt(L0/g)+' m';
+  const m=+$('part').value;
+  $('E0').textContent=fmt(m)+' MeV';$('Et').textContent=fmt(g*m)+' MeV';
+  $('K').textContent=fmt((g-1)*m)+' MeV';$('p').textContent=fmt(g*beta*m)+' MeV/c';
+  $('Kc').textContent=fmt(0.5*m*beta*beta)+' MeV';
+  $('uv').textContent=u.toFixed(3);
+  $('vc').textContent=fmt(beta+u,4);$('vr').textContent=fmt((beta+u)/(1+beta*u),5)+' c';
+}
+
+/* Reloj de luz */
+const cv=$('cv'),cx=cv.getContext('2d');
+let t=0,last=performance.now(),trail=[];
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const tri=p=>{p=p%1;return p<.5?p*2:2-p*2};
+function frame(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
+  if($('t').classList.contains('on')){
+    const g=gam(beta),T0=1.2,W=cv.width,H=cv.height,top=50,bot=H-50,h=bot-top;
+    const tx=css('--tx'),ac=css('--ac'),ac2=css('--ac2'),mu=css('--mu');
+    cx.clearRect(0,0,W,H);cx.font='20px -apple-system,sans-serif';cx.fillStyle=mu;
+    cx.fillText('En reposo',20,26);cx.fillText('En movimiento',W/2+10,26);
+    // reloj en reposo
+    const x0=W*0.25;
+    cx.strokeStyle=tx;cx.lineWidth=4;
+    cx.beginPath();cx.moveTo(x0-40,top);cx.lineTo(x0+40,top);cx.moveTo(x0-40,bot);cx.lineTo(x0+40,bot);cx.stroke();
+    cx.fillStyle=ac;cx.beginPath();cx.arc(x0,bot-tri(t/T0)*h,9,0,7);cx.fill();
+    // reloj en movimiento (marco del suelo)
+    const span=W/2-110,px=(t*beta*180)%span,x1=W/2+60+px;
+    cx.strokeStyle=tx;cx.beginPath();cx.moveTo(x1-40,top);cx.lineTo(x1+40,top);cx.moveTo(x1-40,bot);cx.lineTo(x1+40,bot);cx.stroke();
+    const y=bot-tri(t/(g*T0))*h;
+    trail.push([x1,y]);if(trail.length>90||px<3&&trail.length>5&&trail[trail.length-2][0]>x1)trail=[[x1,y]];
+    cx.strokeStyle=ac2;cx.lineWidth=2;cx.beginPath();trail.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke();
+    cx.fillStyle=ac2;cx.beginPath();cx.arc(x1,y,9,0,7);cx.fill();
+    $('k0').textContent=Math.floor(t/(T0));$('k1').textContent=Math.floor(t/(g*T0));
+  }
+  requestAnimationFrame(frame);
+}
+upd();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
